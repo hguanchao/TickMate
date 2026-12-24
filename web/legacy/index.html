@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TickMate 对话购票台</title>
+<style>
+  :root {
+    --primary: #1677ff; --bg: #f5f7fa; --card: #ffffff;
+    --border: #e5e8ef; --text: #24292f; --muted: #8a919f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 18px; }
+  header .user-box { font-size: 13px; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+  header button { border: none; background: none; color: var(--primary); cursor: pointer; font-size: 13px; }
+  main { flex: 1; display: flex; overflow: hidden; }
+
+  /* 会话列表 */
+  .sessions { width: 240px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .sessions .head { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sessions .head button { width: 100%; padding: 8px; background: var(--primary); color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+  .sessions ul { list-style: none; overflow-y: auto; flex: 1; }
+  .sessions li { padding: 10px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sessions li:hover, .sessions li.active { background: #f0f6ff; color: var(--primary); }
+
+  /* 对话区 */
+  .chat { flex: 1; display: flex; flex-direction: column; }
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 2px; }
+  .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 2px; }
+  .msg.assistant.pending::after { content: "▍"; color: var(--primary); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .citations { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted); }
+  .citations a { color: var(--primary); text-decoration: none; display: block; }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .error-tip { align-self: center; background: #fff2f0; color: #cf1322; border: 1px solid #ffccc7; padding: 6px 14px; border-radius: 6px; font-size: 13px; }
+
+  /* 预览卡 / 订单卡（HITL：确认按钮直调 REST，不经过模型） */
+  .preview-card { align-self: flex-start; width: min(560px, 92%); background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+  .preview-card h4 { font-size: 14px; margin-bottom: 6px; }
+  .preview-card table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .preview-card th, .preview-card td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: left; }
+  .preview-card th { color: var(--muted); font-weight: 500; }
+  .preview-card .total { text-align: right; font-size: 15px; font-weight: 600; color: #d4380d; margin: 6px 0; }
+  .preview-card .refund { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .preview-card .visitor-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .preview-card .visitor-row input { flex: 1; padding: 7px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+  .preview-card .actions { display: flex; gap: 10px; margin-top: 10px; }
+  .preview-card .actions button { flex: 1; padding: 9px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .preview-card .actions button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-confirm { background: var(--primary); color: #fff; }
+  .btn-pay { background: #d4380d; color: #fff; }
+  .preview-card .ok-line { color: #389e0d; font-size: 13px; margin-top: 8px; }
+
+  /* 输入区 */
+  .input-bar { background: var(--card); border-top: 1px solid var(--border); padding: 14px 20px; display: flex; gap: 10px; }
+  .input-bar textarea { flex: 1; height: 64px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; resize: none; font-size: 14px; font-family: inherit; }
+  .input-bar textarea:focus { outline: none; border-color: var(--primary); }
+  .input-bar button { width: 88px; background: var(--primary); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .input-bar button:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* 登录弹层 */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .login-card { width: 320px; background: var(--card); border-radius: 10px; padding: 24px; }
+  .login-card h2 { font-size: 18px; margin-bottom: 16px; text-align: center; }
+  .login-card label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .login-card input { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+  .login-card input:focus { outline: none; border-color: var(--primary); }
+  .login-card button { width: 100%; margin-top: 18px; padding: 10px; background: var(--primary); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .login-err { color: #cf1322; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .hint { color: var(--muted); font-size: 12px; text-align: center; margin-top: 10px; }
+
+  /* 我的订单 / 我的订阅 面板（M4） */
+  .panel { width: min(720px, 94vw); max-height: 84vh; overflow-y: auto; background: var(--card); border-radius: 10px; padding: 20px; }
+  .panel h2 { font-size: 17px; margin-bottom: 12px; }
+  .panel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .panel th, .panel td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+  .panel th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .panel .actions { display: flex; gap: 8px; }
+  .panel .actions button { border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .btn-pay { background: #d4380d; color: #fff; }
+  .btn-cancel { background: #f0f2f5; color: var(--text); }
+  .btn-refund { background: #fff2f0; color: #cf1322; border: 1px solid #ffccc7 !important; }
+  .status-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #f0f2f5; }
+  .status-tag.ok { background: #f6ffed; color: #389e0d; }
+  .status-tag.warn { background: #fff7e6; color: #d46b08; }
+  .status-tag.bad { background: #fff2f0; color: #cf1322; }
+  .panel .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 0; }
+  .user-box .nav-btn { border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; color: var(--text); background: var(--card); cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎫 TickMate 对话购票台</h1>
+  <div class="user-box" id="userBox">
+    <button class="nav-btn" id="myOrdersBtn" style="display:none">我的订单</button>
+    <button class="nav-btn" id="mySubsBtn" style="display:none">我的订阅</button>
+    <button id="loginBtn">登录</button>
+  </div>
+</header>
+
+<!-- 我的订单面板 -->
+<div class="mask" id="ordersMask" style="display:none">
+  <div class="panel">
+    <h2>我的订单 <button class="btn-cancel nav-btn" style="float:right" onclick="closePanel('ordersMask')">关闭</button></h2>
+    <table id="ordersTable">
+      <thead><tr><th>订单号</th><th>景区 / 日期</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="ordersEmpty" style="display:none">暂无订单，去对话里查票下单吧</div>
+  </div>
+</div>
+
+<!-- 我的订阅面板 -->
+<div class="mask" id="subsMask" style="display:none">
+  <div class="panel">
+    <h2>我的放票订阅 <button class="btn-cancel nav-btn" style="float:right" onclick="closePanel('subsMask')">关闭</button></h2>
+    <table id="subsTable">
+      <thead><tr><th>景区 / 日期</th><th>场次</th><th>渠道</th><th>状态</th><th>余票</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="subsEmpty" style="display:none">暂无订阅，对话里说"XX 有票了提醒我"即可订阅</div>
+    <div class="muted" style="margin-top:10px;">放票扫描每分钟运行一次，命中后状态变为"已提醒"——只提醒不代抢</div>
+  </div>
+</div>
+
+<div class="mask" id="loginMask" style="display:none">
+  <div class="login-card">
+    <h2>登录 TickMate</h2>
+    <label>租户编码</label><input id="tenantId" value="000000">
+    <label>账号</label><input id="account" placeholder="admin">
+    <label>密码</label><input id="password" type="password">
+    <button id="doLogin">登 录</button>
+    <div class="login-err" id="loginErr"></div>
+    <div class="hint">本地演示环境：账号密码来自 sys_user 种子数据</div>
+  </div>
+</div>
+
+<main>
+  <aside class="sessions">
+    <div class="head"><button id="newChat">＋ 新对话</button></div>
+    <ul id="sessionList"></ul>
+  </aside>
+  <section class="chat">
+    <div class="messages" id="messages">
+      <div class="msg assistant">您好！我是 TickMate 购票助手，可以帮您查询景区门票、解答购票政策、比较优惠组合。例如：下周六带爸妈和 1.3 米的小孩去长隆野生动物世界，怎么买划算？</div>
+    </div>
+    <div class="input-bar">
+      <textarea id="input" placeholder="输入问题，如：故宫提前几天可以预约？"></textarea>
+      <button id="sendBtn">发送</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const API = 'http://localhost:9202';
+  const $ = id => document.getElementById(id);
+  const state = { token: null, tokenHeader: 'Authorization', tokenPrefix: 'Bearer ', tenantId: '000000', sessionNo: null, sending: false };
+
+  // ---------- 登录 ----------
+  $('loginBtn').onclick = () => { $('loginMask').style.display = 'flex'; };
+  $('doLogin').onclick = async () => {
+    $('loginErr').textContent = '';
+    try {
+      const params = new URLSearchParams({
+        grantType: 'password', account: $('account').value.trim(),
+        password: $('password').value, tenantId: $('tenantId').value.trim() || '000000'
+      });
+      const res = await fetch(API + '/auth/login?' + params.toString(), { method: 'POST' });
+      const body = await res.json();
+      if (!body.isSuccess && body.code !== 200 && body.code !== 0) throw new Error(body.msg || '登录失败');
+      const info = body.data;
+      state.token = info.accessToken;
+      state.tokenHeader = info.tokenHeader || 'Authorization';
+      state.tokenPrefix = (info.tokenPrefix || 'Bearer') + (info.tokenPrefix ? ' ' : '');
+      state.tenantId = info.tenantId || state.tenantId;
+      localStorage.setItem('tickmate.token', state.token);
+      localStorage.setItem('tickmate.tenant', state.tenantId);
+      $('loginMask').style.display = 'none';
+      showNav();
+      $('userBox').innerHTML = '👤 ' + (info.nickname || info.account) + ' <button onclick="logout()">退出</button>';
+      loadSessions();
+    } catch (e) { $('loginErr').textContent = e.message; }
+  };
+  function logout() { localStorage.removeItem('tickmate.token'); location.reload(); }
+
+  // ---------- 会话列表 ----------
+  async function loadSessions() {
+    try {
+      const res = await fetch(API + '/chat/sessions', { headers: authHeaders() });
+      const body = await res.json();
+      const list = $('sessionList'); list.innerHTML = '';
+      (body.data || []).forEach(s => {
+        const li = document.createElement('li');
+        li.textContent = s.title || s.sessionNo;
+        li.title = s.title || s.sessionNo;
+        li.dataset.no = s.sessionNo;
+        if (s.sessionNo === state.sessionNo) li.classList.add('active');
+        li.onclick = () => openSession(s.sessionNo);
+        list.appendChild(li);
+      });
+    } catch (e) { /* 静默 */ }
+  }
+  $('newChat').onclick = () => {
+    state.sessionNo = null;
+    $('messages').innerHTML = '<div class="msg assistant">已开启新对话，请描述您的出行需求～</div>';
+    document.querySelectorAll('.sessions li').forEach(li => li.classList.remove('active'));
+  };
+  async function openSession(sessionNo) {
+    state.sessionNo = sessionNo;
+    document.querySelectorAll('.sessions li').forEach(li => li.classList.toggle('active', li.dataset.no === sessionNo));
+    try {
+      const res = await fetch(API + '/chat/sessions/' + sessionNo + '/messages', { headers: authHeaders() });
+      const body = await res.json();
+      const box = $('messages'); box.innerHTML = '';
+      (body.data || []).forEach(m => {
+        if (m.role === 'USER') addMsg('user', m.content);
+        else if (m.role === 'ASSISTANT') addMsg('assistant', m.content);
+      });
+      if (!box.children.length) box.innerHTML = '<div class="msg assistant">（历史消息为空）</div>';
+      box.scrollTop = box.scrollHeight;
+    } catch (e) { addError('加载历史失败：' + e.message); }
+  }
+
+  // ---------- 对话（SSE over fetch） ----------
+  $('sendBtn').onclick = send;
+  $('input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+
+  async function send() {
+    if (state.sending) return;
+    const text = $('input').value.trim();
+    if (!text) return;
+    if (!state.token) { $('loginMask').style.display = 'flex'; return; }
+    state.sending = true; $('sendBtn').disabled = true;
+    $('input').value = '';
+    addMsg('user', text);
+    const bubble = addMsg('assistant', '', true);
+
+    try {
+      const res = await fetch(API + '/chat/stream', {
+        method: 'POST',
+        headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ sessionNo: state.sessionNo, message: text })
+      });
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let citations = [];
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        // 按 SSE 事件分块解析：event: xx / data: {...}
+        let idx;
+        while ((idx = buffer.indexOf('\n\n')) >= 0) {
+          const rawEvent = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+          let eventName = 'message', dataText = '';
+          rawEvent.split('\n').forEach(line => {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataText += line.slice(5).trim();
+          });
+          if (!dataText) continue;
+          let data; try { data = JSON.parse(dataText); } catch (_) { continue; }
+          if (eventName === 'begin') {
+            state.sessionNo = data.sessionNo;
+          } else if (eventName === 'chunk') {
+            bubble.textContent += data.text;
+            $('messages').scrollTop = $('messages').scrollHeight;
+          } else if (eventName === 'card') {
+            // M3：预览卡事件（Agent 工具产生，服务端字段，模型只转述）
+            if (data.type === 'PREVIEW_ORDER' && data.data) renderPreviewCard(data.data);
+          } else if (eventName === 'done') {
+            bubble.classList.remove('pending');
+            appendMeta(bubble, data);
+            loadSessions();
+          } else if (eventName === 'error') {
+            bubble.classList.remove('pending');
+            addError(data.message || '对话执行失败');
+          }
+        }
+      }
+    } catch (e) {
+      bubble.classList.remove('pending');
+      addError('连接失败：' + e.message);
+    }
+    bubble.classList.remove('pending');
+    state.sending = false; $('sendBtn').disabled = false;
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  // ---------- 工具 ----------
+  function authHeaders() {
+    const h = { 'tenantId': state.tenantId };
+    if (state.token) h[state.tokenHeader] = state.tokenPrefix + state.token;
+    return h;
+  }
+  function addMsg(role, text, pending) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + role + (pending ? ' pending' : '');
+    div.textContent = text;
+    $('messages').appendChild(div);
+    $('messages').scrollTop = $('messages').scrollHeight;
+    return div;
+  }
+  function appendMeta(bubble, done) {
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const parts = [];
+    if (done.promptTokens != null) parts.push('输入 ' + done.promptTokens + ' tokens');
+    if (done.completionTokens != null) parts.push('输出 ' + done.completionTokens + ' tokens');
+    if (done.cost != null) parts.push('成本 ≈ ¥' + done.cost);
+    meta.textContent = parts.join(' ｜ ');
+    if (parts.length) bubble.appendChild(meta);
+  }
+  function addError(text) {
+    const div = document.createElement('div');
+    div.className = 'error-tip'; div.textContent = text;
+    $('messages').appendChild(div);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  // ---------- 预览卡 / 订单卡（HITL 三段式：前端确认按钮直调 REST） ----------
+  function renderPreviewCard(vo) {
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    const rows = (vo.items || []).map(it =>
+      `<tr><td>${it.ticketName}</td><td>¥${it.unitPrice}</td><td>×${it.quantity}</td><td>¥${it.subtotal}</td></tr>`).join('');
+    const visitorRows = [];
+    for (let i = 0; i < (vo.requiredVisitorCount || 0); i++) {
+      visitorRows.push('<div class="visitor-row"><input placeholder="游客' + (i + 1) + ' 姓名" data-vname>'
+        + '<input placeholder="证件号" data-vidcard></div>');
+    }
+    card.innerHTML = '<h4>🎫 订单预览 · ' + (vo.scenicName || '') + '</h4>'
+      + '<div>游玩日期：' + (vo.visitDate || '-') + (vo.timeSlot ? '（' + vo.timeSlot + '）' : '') + '</div>'
+      + '<table><thead><tr><th>票种</th><th>单价</th><th>数量</th><th>小计</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      + '<div class="total">合计：¥' + vo.totalAmount + '</div>'
+      + '<div class="refund">退改规则：' + (vo.refundSummary || '详见票种说明') + '</div>'
+      + '<div class="visitor-list">' + visitorRows.join('') + '</div>'
+      + '<div class="actions"><button class="btn-confirm">确认下单</button></div>';
+    card.querySelector('.btn-confirm').onclick = () => confirmPreview(card, vo);
+    $('messages').appendChild(card);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  async function confirmPreview(card, vo) {
+    const visitors = [...card.querySelectorAll('.visitor-row')].map(r => ({
+      name: r.querySelector('[data-vname]').value.trim(),
+      idCardType: 'ID_CARD',
+      idCardNo: r.querySelector('[data-vidcard]').value.trim()
+    }));
+    if (visitors.some(v => !v.name || !v.idCardNo)) { addError('请填写完整的实名游客信息'); return; }
+    const btn = card.querySelector('.btn-confirm');
+    btn.disabled = true; btn.textContent = '下单中…';
+    try {
+      const res = await fetch(API + '/api/order/confirm', {
+        method: 'POST',
+        headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ previewId: vo.previewId, idempotentKey: vo.idempotentKey, visitors })
+      });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '下单失败');
+      renderOrderCard(card, body.data);
+    } catch (e) {
+      addError(e.message);
+      btn.disabled = false; btn.textContent = '确认下单';
+    }
+  }
+
+  function renderOrderCard(replacedCard, order) {
+    replacedCard.remove();
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    const payBtn = order.status === 'PENDING_PAYMENT'
+      ? '<div class="actions"><button class="btn-pay">模拟支付</button></div>' : '';
+    card.innerHTML = '<h4>✅ 下单成功</h4>'
+      + '<div>订单号：' + order.orderNo + '</div>'
+      + '<div>景区：' + (order.scenicName || '') + ' ｜ 日期：' + (order.visitDate || '-') + '</div>'
+      + '<div class="total">金额：¥' + order.totalAmount + ' ｜ 状态：' + order.status + '</div>'
+      + payBtn;
+    const pay = card.querySelector('.btn-pay');
+    if (pay) pay.onclick = () => mockPay(card, order.orderNo);
+    $('messages').appendChild(card);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  async function mockPay(card, orderNo) {
+    try {
+      const res = await fetch(API + '/api/order/mockPay?orderNo=' + encodeURIComponent(orderNo),
+        { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '支付失败');
+      const totalEl = card.querySelector('.total');
+      if (totalEl) totalEl.textContent = '金额：¥' + body.data.totalAmount + ' ｜ 状态：' + body.data.status;
+      const actions = card.querySelector('.actions');
+      if (actions) actions.remove();
+      const ok = document.createElement('div');
+      ok.className = 'ok-line'; ok.textContent = '支付成功（模拟）';
+      card.appendChild(ok);
+    } catch (e) { addError(e.message); }
+  }
+
+  // ---------- 启动：恢复登录态 ----------
+  const savedToken = localStorage.getItem('tickmate.token');
+  if (savedToken) {
+    state.token = savedToken;
+    state.tenantId = localStorage.getItem('tickmate.tenant') || '000000';
+    $('userBox').innerHTML = '👤 已登录 <button onclick="logout()">退出</button>';
+    showNav();
+    loadSessions();
+  }
+
+  // ---------- 我的订单 / 我的订阅面板（M4） ----------
+  function showNav() {
+    $('myOrdersBtn').style.display = '';
+    $('mySubsBtn').style.display = '';
+  }
+  function closePanel(id) { document.getElementById(id).style.display = 'none'; }
+
+  $('myOrdersBtn').onclick = async () => {
+    $('ordersMask').style.display = 'flex';
+    try {
+      const res = await fetch(API + '/api/order/pageList', {
+        method: 'POST',
+        headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ page: 1, size: 20 })
+      });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '查询失败');
+      const records = (body.data && body.data.records) || [];
+      $('ordersEmpty').style.display = records.length ? 'none' : 'block';
+      const statusText = { PENDING_PAYMENT: '待支付', PAID: '已支付', USED: '已使用',
+        CANCELLED: '已取消', REFUNDED: '已退款', TIMEOUT: '已超时' };
+      $('ordersTable').querySelector('tbody').innerHTML = records.map(o => {
+        const cls = o.status === 'PAID' || o.status === 'USED' ? 'ok'
+          : o.status === 'PENDING_PAYMENT' ? 'warn' : 'bad';
+        const actions = [];
+        if (o.status === 'PENDING_PAYMENT') {
+          actions.push('<button class="btn-pay" onclick="payOrder(\'' + o.orderNo + '\')">模拟支付</button>');
+          actions.push('<button class="btn-cancel" onclick="refundOrder(\'' + o.orderNo + '\',\'CANCEL\')">取消</button>');
+        } else if (o.status === 'PAID') {
+          actions.push('<button class="btn-refund" onclick="refundOrder(\'' + o.orderNo + '\',\'REFUND\')">申请退款</button>');
+        }
+        return '<tr><td>' + o.orderNo + '</td><td>' + (o.scenicName || '')
+          + '<br><span class="muted">' + (o.visitDate || '') + (o.timeSlot ? ' ' + o.timeSlot : '') + '</span></td>'
+          + '<td>¥' + o.totalAmount + '</td>'
+          + '<td><span class="status-tag ' + cls + '">' + (statusText[o.status] || o.status) + '</span></td>'
+          + '<td><div class="actions">' + (actions.join('') || '-') + '</div></td></tr>';
+      }).join('');
+    } catch (e) { addError(e.message); closePanel('ordersMask'); }
+  };
+
+  window.payOrder = async function(orderNo) {
+    try {
+      const res = await fetch(API + '/api/order/mockPay?orderNo=' + encodeURIComponent(orderNo),
+        { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '支付失败');
+      addMsg('assistant', '✅ 订单 ' + orderNo + ' 支付成功（模拟）');
+      $('myOrdersBtn').onclick();
+    } catch (e) { addError(e.message); }
+  };
+
+  window.refundOrder = async function(orderNo, action) {
+    try {
+      const res = await fetch(API + '/api/order/' + encodeURIComponent(orderNo) + '/refund?action=' + action,
+        { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '退改失败');
+      const r = body.data;
+      addMsg('assistant', '📄 订单 ' + orderNo + ' ' + (action === 'CANCEL' ? '已取消' : '退款完成')
+        + (action === 'REFUND' ? '：实退 ¥' + r.refundAmount + '（手续费 ¥' + r.feeAmount + '）' : '，库存已释放'));
+      $('myOrdersBtn').onclick();
+    } catch (e) { addError(e.message); }
+  };
+
+  $('mySubsBtn').onclick = async () => {
+    $('subsMask').style.display = 'flex';
+    try {
+      const res = await fetch(API + '/api/subscription/my', { headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '查询失败');
+      const list = body.data || [];
+      $('subsEmpty').style.display = list.length ? 'none' : 'block';
+      const statusText = { ACTIVE: '盯票中', TRIGGERED: '已提醒', CANCELLED: '已取消' };
+      $('subsTable').querySelector('tbody').innerHTML = list.map(s => {
+        const cls = s.status === 'TRIGGERED' ? 'ok' : 'warn';
+        return '<tr><td>' + (s.scenicName || '') + '<br><span class="muted">' + (s.visitDate || '') + '</span></td>'
+          + '<td>' + (s.timeSlot || '不限') + '</td><td>' + (s.channel || 'SSE_PUSH') + '</td>'
+          + '<td><span class="status-tag ' + cls + '">' + (statusText[s.status] || s.status) + '</span></td>'
+          + '<td>' + (s.status === 'TRIGGERED' && s.remainQty != null ? '<span class="ok">余 ' + s.remainQty + ' 张</span>' : '-') + '</td>'
+          + '<td><div class="actions"><button class="btn-cancel" onclick="cancelSub(' + s.id + ')">取消订阅</button></div></td></tr>';
+      }).join('');
+    } catch (e) { addError(e.message); closePanel('subsMask'); }
+  };
+
+  window.cancelSub = async function(id) {
+    try {
+      const res = await fetch(API + '/api/subscription/' + id + '/cancel', { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '取消失败');
+      $('mySubsBtn').onclick();
+    } catch (e) { addError(e.message); }
+  };
+</script>
+</body>
+</html>

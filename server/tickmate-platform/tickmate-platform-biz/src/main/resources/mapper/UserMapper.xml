@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tickmate.platform.biz.system.mapper.UserMapper">
+    <resultMap id="BaseResultMap" type="com.tickmate.platform.api.system.entity.User">
+        <!--@mbg.generated-->
+        <!--@Table sys_user-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="tenant_id" jdbcType="VARCHAR" property="tenantId"/>
+        <result column="account" jdbcType="VARCHAR" property="account"/>
+        <result column="password" jdbcType="VARCHAR" property="password"/>
+        <result column="nickname" jdbcType="VARCHAR" property="nickname"/>
+        <result column="avatar" jdbcType="VARCHAR" property="avatar"/>
+        <result column="email" jdbcType="VARCHAR" property="email"/>
+        <result column="phone" jdbcType="VARCHAR" property="phone"/>
+        <result column="birthday" jdbcType="DATE" property="birthday"/>
+        <result column="gender" jdbcType="TINYINT" property="gender"/>
+        <result column="address" jdbcType="VARCHAR" property="address"/>
+        <result column="is_super" jdbcType="TINYINT" property="isSuper"/>
+        <result column="status" jdbcType="TINYINT" property="status"/>
+        <result column="dept_id" jdbcType="VARCHAR" property="deptId"/>
+        <result column="post_id" jdbcType="VARCHAR" property="postId"/>
+        <result column="create_user" jdbcType="BIGINT" property="createUser"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_user" jdbcType="BIGINT" property="updateUser"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="is_deleted" jdbcType="TINYINT" property="isDeleted"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id, tenant_id, account, password, nickname, avatar, email, phone, birthday, gender, address,
+        is_super, status, dept_id, post_id, create_user, create_time, update_user, update_time,
+        is_deleted
+    </sql>
+
+    <select id="selectByTenantIdAndUsername" resultType="com.tickmate.platform.api.system.entity.User">
+        SELECT id,
+               tenant_id AS "tenantId",
+               account,
+               `password`,
+               nickname,
+               avatar,
+               is_super  AS "isSuper",
+               `status`,
+               dept_id   AS "deptId",
+               post_id   AS "postId"
+        FROM sys_user
+        WHERE is_deleted = 0
+          AND tenant_id = #{tenantId}
+          AND account = #{account}
+    </select>
+
+</mapper>

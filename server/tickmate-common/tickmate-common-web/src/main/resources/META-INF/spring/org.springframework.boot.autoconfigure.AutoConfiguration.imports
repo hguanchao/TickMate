@@ -1,0 +1,3 @@
+com.tickmate.common.web.config.WebAutoConfiguration
+com.tickmate.common.web.config.JacksonConfiguration
+com.tickmate.common.web.config.SwaggerConfiguration

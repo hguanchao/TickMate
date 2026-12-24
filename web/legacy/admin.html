@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TickMate 管理台 · 评测报告与知识管理</title>
+<style>
+  :root {
+    --primary: #1677ff; --bg: #f5f7fa; --card: #ffffff;
+    --border: #e5e8ef; --text: #24292f; --muted: #8a919f;
+    --ok: #389e0d; --bad: #cf1322;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 18px; }
+  header .user-box { font-size: 13px; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+  header button { border: none; background: none; color: var(--primary); cursor: pointer; font-size: 13px; }
+
+  /* Tab 导航 */
+  .tabs { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; gap: 4px; }
+  .tabs button { border: none; background: none; padding: 10px 18px; font-size: 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .page { flex: 1; overflow-y: auto; padding: 20px; display: none; }
+  .page.active { display: block; }
+
+  /* 通用卡片与按钮 */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h3 { font-size: 15px; margin-bottom: 12px; }
+  .btn { border: none; background: var(--primary); color: #fff; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.ghost { background: #f0f2f5; color: var(--text); }
+  .btn.sm { padding: 4px 10px; font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+  /* 指标卡 */
+  .metrics { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .metric { flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .metric .label { font-size: 12px; color: var(--muted); }
+  .metric .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .metric .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* 表单 */
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .form-grid label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-grid textarea { grid-column: 1 / -1; height: 140px; resize: vertical; }
+  .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { outline: none; border-color: var(--primary); }
+  .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; }
+
+  /* 详情弹层 */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .detail-card { width: min(720px, 92vw); max-height: 84vh; overflow-y: auto; background: var(--card); border-radius: 10px; padding: 20px; font-size: 13px; line-height: 1.7; }
+  .detail-card h3 { margin-bottom: 10px; }
+  .detail-card .block { background: #f7f8fa; border-radius: 6px; padding: 10px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TickMate 管理台</h1>
+  <div class="user-box" id="userBox">
+    <button id="loginBtn">管理员登录</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="active" data-page="eval">评测报告</button>
+  <button data-page="kb">知识管理</button>
+</div>
+
+<!-- 评测报告页 -->
+<main class="page active" id="page-eval">
+  <div class="metrics" id="metricRow" style="display:none;">
+    <div class="metric"><div class="label">答案准确率</div><div class="value" id="mRate">-</div><div class="sub" id="mPass">-</div></div>
+    <div class="metric"><div class="label">引用命中率</div><div class="value" id="mCite">-</div><div class="sub" id="mCiteSub">-</div></div>
+    <div class="metric"><div class="label">Tokens</div><div class="value" id="mTokens">-</div><div class="sub">输入 + 输出合计</div></div>
+    <div class="metric"><div class="label">成本</div><div class="value" id="mCost">-</div><div class="sub" id="mDur">-</div></div>
+  </div>
+
+  <div class="card">
+    <h3>评测跑次 <button class="btn" id="runBtn">▶ 跑一轮评测（50 题）</button>
+      <span class="muted" id="runStatus"></span></h3>
+    <table id="runsTable">
+      <thead><tr><th>跑次</th><th>时间</th><th>状态</th><th>准确率</th><th>引用命中率</th><th>成本¥</th><th>耗时</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="detailBox" style="display:none;">
+    <h3 id="detailTitle">逐题明细</h3>
+    <table id="resultTable">
+      <thead><tr><th>#</th><th>分类</th><th>问题</th><th>答案</th><th>引用</th><th>耗时ms</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<!-- 知识管理页 -->
+<main class="page" id="page-kb">
+  <div class="card">
+    <h3>政策文档库 <button class="btn ghost sm" id="rebuildBtn">重建向量库</button>
+      <span class="muted" id="rebuildStatus"></span></h3>
+    <table id="docTable">
+      <thead><tr><th>标题</th><th>类型</th><th>版本</th><th>生效期</th><th>来源</th><th>更新时间</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>发布 / 更新政策文档（新版本发布后自动重建检索库）</h3>
+    <div class="form-grid">
+      <div><label>景区</label><select id="fScenic"><option value="">加载中…</option></select></div>
+      <div><label>文档类型</label>
+        <select id="fType">
+          <option value="TICKET">TICKET 票务</option>
+          <option value="RESERVATION">RESERVATION 预约</option>
+          <option value="REFUND">REFUND 退改</option>
+          <option value="NOTICE">NOTICE 公告</option>
+          <option value="FAQ">FAQ 常见问题</option>
+        </select></div>
+      <div><label>标题</label><input id="fTitle" placeholder="如：故宫门票预约须知"></div>
+      <div><label>来源链接</label><input id="fSource" placeholder="https://..."></div>
+      <div><label>生效日期</label><input id="fEffective" type="date"></div>
+      <div><label>失效日期（可空=长期）</label><input id="fExpire" type="date"></div>
+      <textarea id="fContent" placeholder="政策正文（markdown，不含 frontmatter）。空行分段，# 开头为小节标题"></textarea>
+      <div class="form-actions">
+        <button class="btn" id="publishBtn">发布新版本</button>
+        <span class="muted" id="publishStatus"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 逐题详情弹层 -->
+<div class="mask" id="caseMask">
+  <div class="detail-card">
+    <h3 id="caseTitle"></h3>
+    <div><b>期望要点：</b><div class="block" id="caseExpected"></div></div>
+    <div><b>实际回答：</b><div class="block" id="caseActual"></div></div>
+    <div><b>引用来源：</b><div class="block" id="caseCites"></div></div>
+    <button class="btn" onclick="document.getElementById('caseMask').style.display='none'">关闭</button>
+  </div>
+</div>
+
+<!-- 登录弹层 -->
+<div class="mask" id="loginMask">
+  <div class="detail-card" style="width:320px;">
+    <h3>管理员登录</h3>
+    <div class="form-grid" style="grid-template-columns:1fr;">
+      <div><label>租户</label><input id="tenantId" value="000000"></div>
+      <div><label>账号</label><input id="account" placeholder="admin"></div>
+      <div><label>密码</label><input id="password" type="password"></div>
+      <div class="form-actions"><button class="btn" id="doLogin">登录</button></div>
+    </div>
+    <div class="bad muted" id="loginErr" style="margin-top:8px;min-height:16px;"></div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:9202';
+  const $ = id => document.getElementById(id);
+  const state = { token: null, tokenHeader: 'Authorization', tokenPrefix: 'Bearer ', tenantId: '000000', pollTimer: null, areas: [] };
+
+  // ---------- 登录（与购票台共用凭证） ----------
+  state.token = localStorage.getItem('tickmate.token');
+  state.tenantId = localStorage.getItem('tickmate.tenant') || '000000';
+
+  function authHeaders() {
+    const h = { 'tenantId': state.tenantId };
+    if (state.token) h[state.tokenHeader] = state.tokenPrefix + state.token;
+    return h;
+  }
+  function setUserBox() {
+    $('userBox').innerHTML = state.token
+      ? '✅ 已登录（与购票台共用凭证） <button onclick="logout()">退出</button>'
+      : '<button id="loginBtn">管理员登录</button>';
+    if (state.token) { boot(); } else {
+      const btn = $('loginBtn'); if (btn) btn.onclick = () => { $('loginMask').style.display = 'flex'; };
+    }
+  }
+  $('doLogin').onclick = async () => {
+    $('loginErr').textContent = '';
+    try {
+      const params = new URLSearchParams({
+        grantType: 'password', account: $('account').value.trim(),
+        password: $('password').value, tenantId: $('tenantId').value.trim() || '000000'
+      });
+      const res = await fetch(API + '/auth/login?' + params.toString(), { method: 'POST' });
+      const body = await res.json();
+      if (!body.isSuccess && body.code !== 200 && body.code !== 0) throw new Error(body.msg || '登录失败');
+      const info = body.data;
+      state.token = info.accessToken;
+      state.tokenHeader = info.tokenHeader || 'Authorization';
+      state.tokenPrefix = (info.tokenPrefix || 'Bearer') + (info.tokenPrefix ? ' ' : '');
+      state.tenantId = info.tenantId || state.tenantId;
+      localStorage.setItem('tickmate.token', state.token);
+      localStorage.setItem('tickmate.tenant', state.tenantId);
+      $('loginMask').style.display = 'none';
+      setUserBox();
+    } catch (e) { $('loginErr').textContent = e.message; }
+  };
+  function logout() { localStorage.removeItem('tickmate.token'); location.reload(); }
+
+  // ---------- Tab 切换 ----------
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      $('page-' + btn.dataset.page).classList.add('active');
+    };
+  });
+
+  // ---------- 评测报告 ----------
+  $('runBtn').onclick = async () => {
+    $('runStatus').textContent = '';
+    try {
+      const res = await fetch(API + '/api/eval/run', { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '启动失败');
+      $('runStatus').textContent = '已启动（RUNNING），每 5 秒自动刷新…';
+      pollRuns();
+    } catch (e) { $('runStatus').textContent = e.message; }
+  };
+
+  async function loadRuns() {
+    const res = await fetch(API + '/api/eval/runs?page=1&size=10', { headers: authHeaders() });
+    const body = await res.json();
+    if (body.code !== 200) return [];
+    return (body.data && body.data.records) || [];
+  }
+
+  async function renderRuns() {
+    const runs = await loadRuns();
+    const tbody = $('runsTable').querySelector('tbody');
+    tbody.innerHTML = runs.map(r => {
+      const rate = r.answerRate == null ? '-' : r.answerRate + '%';
+      const cite = r.citationRate == null ? '-' : r.citationRate + '%';
+      const dur = r.durationMs == null ? '-' : (r.durationMs / 1000).toFixed(1) + 's';
+      const statusCls = r.status === 'DONE' ? 'ok' : r.status === 'FAILED' ? 'bad' : '';
+      return '<tr><td>' + r.runNo + '</td><td>' + fmtTime(r.createTime) + '</td>'
+        + '<td class="' + statusCls + '">' + r.status + '</td><td>' + rate + '</td><td>' + cite + '</td>'
+        + '<td>' + (r.cost == null ? '-' : r.cost) + '</td><td>' + dur + '</td>'
+        + '<td><button class="btn ghost sm" onclick="showDetail(\'' + r.runNo + '\')">详情</button> '
+        + (r.status === 'DONE' ? '<button class="btn ghost sm" onclick="location.href=\'' + API + '/api/eval/run/' + r.runNo + '/export\'">导出MD</button>' : '')
+        + '</td></tr>';
+    }).join('') || '<tr><td colspan="8" class="muted">暂无跑次，点击上方按钮开始评测</td></tr>';
+    const running = runs.find(r => r.status === 'RUNNING');
+    if (running) {
+      $('runStatus').textContent = '评测执行中（' + running.runNo + '）…';
+      state.pollTimer = setTimeout(renderRuns, 5000);
+    } else {
+      $('runStatus').textContent = '';
+      if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
+      if (runs.length) renderMetrics(runs[0]);
+    }
+  }
+
+  function renderMetrics(run) {
+    $('metricRow').style.display = 'flex';
+    $('mRate').textContent = run.answerRate == null ? '-' : run.answerRate + '%';
+    $('mPass').textContent = (run.passed || 0) + ' / ' + (run.total || 0) + ' 题通过 · ' + run.runNo;
+    $('mCite').textContent = run.citationRate == null ? '-' : run.citationRate + '%';
+    $('mCiteSub').textContent = (run.citationHit || 0) + ' / ' + (run.citationTotal || 0) + ' 题引用命中';
+    $('mTokens').textContent = ((run.promptTokens || 0) + (run.completionTokens || 0)).toLocaleString();
+    $('mCost').textContent = run.cost == null ? '-' : '¥' + run.cost;
+    $('mDur').textContent = run.durationMs == null ? '-' : '总耗时 ' + (run.durationMs / 1000).toFixed(1) + 's';
+  }
+
+  function pollRuns() { renderRuns(); }
+
+  window.showDetail = async function(runNo) {
+    const res = await fetch(API + '/api/eval/run/' + runNo, { headers: authHeaders() });
+    const body = await res.json();
+    if (body.code !== 200) return;
+    const run = body.data;
+    const results = run.results || [];
+    $('detailBox').style.display = 'block';
+    $('detailTitle').textContent = '逐题明细 · ' + runNo;
+    const tbody = $('resultTable').querySelector('tbody');
+    tbody.innerHTML = results.map((r, i) =>
+      '<tr><td>' + (i + 1) + '</td><td>' + (r.category || '-') + '</td>'
+      + '<td style="max-width:280px;">' + escapeHtml(r.question) + '</td>'
+      + '<td>' + (r.pass === 1 ? '<span class="ok">✅ 通过</span>' : '<span class="bad">❌ 未过</span>') + '</td>'
+      + '<td>' + (r.sourceUrl == null ? '-' : (r.sourceHit === 1 ? '<span class="ok">✅ 命中</span>' : '<span class="bad">❌ 未命中</span>')) + '</td>'
+      + '<td>' + (r.durationMs || '-') + '</td>'
+      + '<td><button class="btn ghost sm" onclick=\'showCase(' + JSON.stringify(JSON.stringify(r)) + ')\'>查看</button></td></tr>'
+    ).join('');
+    renderMetrics(run);
+  };
+
+  window.showCase = function(json) {
+    const r = JSON.parse(json);
+    $('caseMask').style.display = 'flex';
+    $('caseTitle').textContent = (r.category || '') + ' · ' + r.question;
+    $('caseExpected').textContent = r.expectedAnswer;
+    $('caseActual').textContent = r.actualAnswer || '（无回答）';
+    let cites = '-';
+    try {
+      const arr = JSON.parse(r.hitUrls || '[]');
+      cites = arr.map(c => (c.title || '') + ' ' + (c.sourceUrl || '')).join('\n') || '（无引用返回）';
+    } catch (_) { cites = r.hitUrls || '-'; }
+    $('caseCites').textContent = cites;
+  };
+
+  // ---------- 知识管理 ----------
+  async function loadAreas() {
+    const res = await fetch(API + '/api/scenic/areas', { headers: authHeaders() });
+    const body = await res.json();
+    if (body.code !== 200) return;
+    state.areas = body.data || [];
+    $('fScenic').innerHTML = state.areas
+      .map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('');
+  }
+
+  async function loadDocs() {
+    const res = await fetch(API + '/api/policy/docs', { headers: authHeaders() });
+    const body = await res.json();
+    if (body.code !== 200) return;
+    const docs = body.data || [];
+    $('docTable').querySelector('tbody').innerHTML = docs.map(d =>
+      '<tr><td>' + escapeHtml(d.title) + '</td><td>' + d.docType + '</td><td>v' + d.version
+      + '</td><td>' + (d.effectiveDate || '-') + ' ~ ' + (d.expireDate || '长期') + '</td>'
+      + '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(d.sourceUrl || '-') + '</td>'
+      + '<td>' + fmtTime(d.updateTime) + '</td></tr>'
+    ).join('') || '<tr><td colspan="6" class="muted">暂无文档</td></tr>';
+  }
+
+  $('publishBtn').onclick = async () => {
+    $('publishStatus').textContent = '';
+    try {
+      const payload = {
+        scenicId: Number($('fScenic').value), docType: $('fType').value,
+        title: $('fTitle').value.trim(), content: $('fContent').value,
+        sourceUrl: $('fSource').value.trim(),
+        effectiveDate: $('fEffective').value || null, expireDate: $('fExpire').value || null
+      };
+      const res = await fetch(API + '/api/policy/docs', {
+        method: 'POST', headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '发布失败');
+      $('publishStatus').innerHTML = '<span class="ok">✅ 已发布 v' + body.data.version
+        + '，重建向量库入库 ' + body.data.sections + ' 片段</span>';
+      loadDocs();
+    } catch (e) { $('publishStatus').innerHTML = '<span class="bad">' + e.message + '</span>'; }
+  };
+
+  $('rebuildBtn').onclick = async () => {
+    $('rebuildStatus').textContent = '重建中…';
+    $('rebuildBtn').disabled = true;
+    try {
+      const res = await fetch(API + '/rag/rebuild', { method: 'POST', headers: authHeaders() });
+      const body = await res.json();
+      if (body.code !== 200) throw new Error(body.msg || '重建失败');
+      $('rebuildStatus').innerHTML = '<span class="ok">✅ 重建完成，入库 ' + body.data + ' 片段</span>';
+    } catch (e) { $('rebuildStatus').innerHTML = '<span class="bad">' + e.message + '</span>'; }
+    $('rebuildBtn').disabled = false;
+  };
+
+  // ---------- 工具 ----------
+  function fmtTime(ts) {
+    if (!ts) return '-';
+    if (typeof ts === 'number') return new Date(ts).toLocaleString('zh-CN', { hour12: false });
+    return String(ts).replace('T', ' ').slice(0, 19);
+  }
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function boot() { pollRuns(); loadAreas(); loadDocs(); }
+  setUserBox();
+</script>
+</body>
+</html>

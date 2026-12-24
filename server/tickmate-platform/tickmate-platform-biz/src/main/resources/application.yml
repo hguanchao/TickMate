@@ -1,0 +1,199 @@
+# =============================================================
+# TickMate 本地配置（单体架构，无 Nacos：原 Matps 的 application.yaml
+# 与 matps-platform.yaml 合并至此，配置前缀统一改为 tickmate.*）
+# =============================================================
+server:
+  port: 9202
+
+spring:
+  application:
+    name: tickmate-platform
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://127.0.0.1:5432/tickmate?currentSchema=public
+    username: postgres
+    password: 123456
+    hikari:
+      pool-name: tickmate-hikari
+      minimum-idle: ${DB_POOL_MIN_IDLE:3}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:15}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:5000}
+      validation-timeout: 2000
+      leak-detection-threshold: 60000
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: 123456
+      timeout: 10s
+      lettuce:
+        pool:
+          # 连接池最大连接数
+          max-active: 200
+          # 连接池最大阻塞等待时间（使用负值表示没有限制）
+          max-wait: -1ms
+          # 连接池中的最大空闲连接
+          max-idle: 10
+          # 连接池中的最小空闲连接
+          min-idle: 0
+  cache:
+    type: redis
+    redis:
+      use-key-prefix: true
+      key-prefix: ${spring.application.name}
+      time-to-live: 3600s
+  jackson:
+    # 当地时区
+    locale: zh_CN
+    # 设置全局时区
+    time-zone: GMT+8
+    # 日期格式化
+    date-format: yyyy-MM-dd HH:mm:ss
+  ai:
+    openai:
+      # DashScope OpenAI 兼容端点：chat 用 qwen 系列，embedding 用 text-embedding-v4；
+      # 换 DeepSeek/Kimi 等厂商只改 base-url 与 model，代码零改动
+      base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode}
+      api-key: ${AI_API_KEY:}
+      chat:
+        options:
+          model: ${AI_CHAT_MODEL:qwen-plus}
+          temperature: 0.7
+      embedding:
+        options:
+          model: ${AI_EMBEDDING_MODEL:text-embedding-v4}
+    # MCP Server（SSE 通道：/sse 握手 + /mcp/** 消息端点，鉴权走 tickmate.mcp.api-key）
+    mcp:
+      server:
+        name: tickmate-ticket-mcp
+        version: 1.0.0
+        protocol: STATELESS
+        streamable-http:
+          mcp-endpoint: /mcp
+          keep-alive-interval: 30s
+    # pgvector 向量库（政策 RAG 检索后端；DashScope text-embedding-v4 默认维度 1024）
+    vectorstore:
+      pgvector:
+        # 首次启动自动创建 vector 扩展与 vector_store 表
+        initialize-schema: true
+        dimensions: 1024
+        # 余弦距离（与 SimpleVectorStore 语义一致），HNSW 索引
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW
+
+# 暴露服务端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+# Mybatis-Plus配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/*Mapper.xml
+  type-aliases-package: com.tickmate.**.entity
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+      table-underline: true
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 系统自定义配置
+tickmate:
+  # MybatisPlus配置
+  mybatis-plus:
+    max-limit: 100
+  # 证件号加密（AES-128，16 字符；生产用环境变量覆盖）
+  crypto:
+    aes-key: ${TICKMATE_AES_KEY:TickMateDemo2026}
+  # MCP Server（外部智能体接入，M3）：静态 API Key 鉴权 + 绑定服务账号
+  mcp:
+    api-key: ${TICKMATE_MCP_API_KEY:}
+    channel: MCP
+    tenant-id: ${TICKMATE_MCP_TENANT_ID:000000}
+    # 预览单归属的服务账号（MCP 无登录态，确认下单仍在 TickMate 前端完成）
+    binding-user-id: 1
+  # 多实例持久化任务队列
+  jobs:
+    scheduler-enabled: ${TICKMATE_JOB_SCHEDULER_ENABLED:true}
+    worker-enabled: ${TICKMATE_JOB_WORKER_ENABLED:true}
+    scheduler-interval-ms: ${TICKMATE_JOB_SCHEDULER_INTERVAL_MS:30000}
+    scheduler-initial-delay-ms: ${TICKMATE_JOB_SCHEDULER_INITIAL_DELAY_MS:15000}
+    poll-interval-ms: ${TICKMATE_JOB_POLL_INTERVAL_MS:1000}
+    initial-delay-ms: ${TICKMATE_JOB_INITIAL_DELAY_MS:10000}
+    batch-size: ${TICKMATE_JOB_BATCH_SIZE:10}
+    lease-seconds: ${TICKMATE_JOB_LEASE_SECONDS:120}
+    worker-concurrency: ${TICKMATE_JOB_WORKER_CONCURRENCY:4}
+  # AI 编排配置
+  ai:
+    # 多轮记忆窗口：每次调用携带的最近历史消息条数（不含本轮）
+    memory-window: 20
+    chat:
+      max-sse-connections-per-node: ${CHAT_MAX_SSE_CONNECTIONS_PER_NODE:200}
+      sse-acquire-wait-ms: ${CHAT_SSE_ACQUIRE_WAIT_MS:2000}
+      max-turns-per-minute-per-user: ${CHAT_MAX_TURNS_PER_MINUTE_PER_USER:10}
+    rag:
+      # 检索返回片段数
+      top-k: 4
+      # 相似度得分下限（低于该值视为未命中）
+      min-score: 0.5
+  # 多租户表清单：单租户起步（Q2 默认），清单为空即拦截器不生效，后续接入填表名即可
+  # mybatis-plus:
+  #   tenant:
+  #     tables:
+  #       - tick_order
+  # 安全配置
+  security:
+    token-header: Authorization
+    token-prefix: Bearer
+    token-timeout: 3600
+    refresh-timeout: 86400
+    is-auto-renew: true
+    # 静态资源放行：Vue 构建产物托管进 jar 后（static/）登录页与静态文件可直接访问，其余接口仍需令牌
+    exclude-path:
+      - '/index.html'
+      - '/favicon.svg'
+      - '/assets/**'
+      - '/sse'
+      - '/mcp'
+      - '/mcp/**'
+
+# springdoc配置
+springdoc:
+  paths-to-match: '/**'
+  packages-to-scan:
+    - com.tickmate.platform.biz
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+# swagger基础信息配置
+swagger:
+  title: TickMate接口文档
+  description: TickMate 景点门票对话式智能购票平台接口文档
+  version: 1.0.0
+  license: Apache 2.0
+  licenseUrl: https://www.apache.org/licenses/LICENSE-2.0.html
+  contact:
+    name: Chao
+    url: https://github.com/hguanchao
+    email: hguanchao@yeah.net
+
+logging:
+  pattern:
+    # 链路字段来自 TraceContext 写入的 MDC，%notEmpty 保证没有上下文时整段不打印
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %notEmpty{[trace=%X{traceId}] }[%t] %logger{40} - %msg%n"
+  level:
+    com.tickmate: debug
+    org.apache.ibatis.logging: info

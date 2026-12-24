@@ -1,0 +1,145 @@
+html,
+body,
+#app {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* ===================== 全局设计变量（统一圆角/边框/浅底色） ===================== */
+:root {
+    /* 圆角：卡片 12 / 卡片内区块 10 / 小提示块 6 */
+    --tk-radius-card: 12px;
+    --tk-radius-block: 10px;
+    --tk-radius-sm: 6px;
+
+    /* 边框与虚线分割 */
+    --tk-border-color: #eef2f7;
+    --tk-border: 1px solid var(--tk-border-color);
+    --tk-divider-color: #e5e7eb;
+
+    /* 浅色底 */
+    --tk-bg-subtle: #fafcff;
+    --tk-bg-page: #f8fafc;
+
+    /* 覆盖 Element Plus 控件圆角与卡片样式：按钮/输入框/弹窗统一 6px，卡片统一 12px */
+    --el-border-radius-base: var(--tk-radius-sm);
+    --el-border-radius-small: 4px;
+    --el-card-border-radius: var(--tk-radius-card);
+    --el-card-border-color: var(--tk-border-color);
+
+    /* 统一主色为 #2563eb（与页面自定义强调色一致），并补齐 Element Plus 明暗梯度 */
+    --el-color-primary: #2563eb;
+    --el-color-primary-light-3: #6692f1;
+    --el-color-primary-light-5: #92b1f5;
+    --el-color-primary-light-7: #bed0f9;
+    --el-color-primary-light-8: #d3e0fb;
+    --el-color-primary-light-9: #e9effd;
+    --el-color-primary-dark-2: #1e4fbc;
+
+    /* 动效节奏 */
+    --tk-duration-fast: .18s;
+    --tk-duration-base: .3s;
+    --tk-ease-out: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* ===================== 全局布局与公共样式 ===================== */
+.el-main {
+    padding: 0;
+    background-color: var(--el-bg-color-page);
+}
+
+.main-container {
+    margin: 0 auto;
+    width: 100%;
+    max-width: 1600px;
+    padding: 20px;
+}
+
+@media (max-width: 1200px) {
+    .main-container {
+        padding: 16px;
+    }
+}
+
+.main-container .el-card .el-card__header {
+    padding: 20px 20px 0 20px;
+    border-bottom: none;
+}
+
+.tk-descriptions-item {
+    width: 120px;
+}
+
+.query-form .el-input,
+.query-form .el-select {
+    width: 130px;
+}
+
+/* 等宽代码/提示词展示块：链路追踪、提示词查看等共用 */
+.tk-code-block {
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    border: var(--tk-border);
+    border-radius: var(--tk-radius-block);
+    background: var(--tk-bg-page);
+    color: #334155;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: Consolas, Monaco, 'Courier New', monospace;
+}
+
+/* 顶部进度条颜色跟随主题主色 */
+#nprogress .bar {
+    background: var(--el-color-primary) !important;
+}
+
+#nprogress .peg {
+    box-shadow: none !important;
+}
+
+/* ===================== 全局动效 ===================== */
+@keyframes tk-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 路由切换：淡入 + 轻微上移 */
+.page-fade-enter-active {
+    transition: opacity var(--tk-duration-fast) var(--tk-ease-out),
+                transform var(--tk-duration-fast) var(--tk-ease-out);
+}
+
+.page-fade-leave-active {
+    transition: opacity .12s ease;
+}
+
+.page-fade-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+.page-fade-leave-to {
+    opacity: 0;
+}
+
+/* 尊重系统“减少动态效果”设置 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: .01ms !important;
+    }
+}

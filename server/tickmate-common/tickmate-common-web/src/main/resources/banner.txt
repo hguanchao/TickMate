@@ -1,0 +1,8 @@
+${AnsiColor.BRIGHT_BLUE}
+ _____  ___    ____  _  __    __  __      _____  _____
+|_   _|/ _ \  / ___|| |/ /   |  \/  |    |_   _| | ____|
+  | | | | | || |    | ' /    | |\/| |      | |   |  _|
+  | | | |_| || |___ | . \    | |  | |      | |   | |___
+  |_|  \___/  \____||_|\_\   |_|  |_|      |_|   |_____|
+
+${AnsiColor.BRIGHT_BLUE}==> Application：${AnsiColor.BRIGHT_MAGENTA}${spring.application.name}${AnsiColor.BRIGHT_BLUE} / Port：[${AnsiColor.BRIGHT_MAGENTA}${server.port}${AnsiColor.BRIGHT_BLUE}] / Env：[${AnsiColor.BRIGHT_MAGENTA}${spring.profiles.active}${AnsiColor.BRIGHT_BLUE}] / SpringBoot：[${AnsiColor.BRIGHT_MAGENTA}v ${spring-boot.version}${AnsiColor.BRIGHT_BLUE}] <==${AnsiColor.DEFAULT}
