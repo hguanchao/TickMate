@@ -9,7 +9,6 @@ import com.tickmate.platform.api.ticket.dto.OrderPreviewVO;
 import com.tickmate.platform.api.ticket.dto.OrderQueryDTO;
 import com.tickmate.platform.api.ticket.dto.OrderVO;
 import com.tickmate.platform.api.ticket.dto.RefundResultVO;
-import com.tickmate.platform.api.ticket.entity.Order;
 import com.tickmate.platform.biz.ticket.order.service.IOrderPreviewService;
 import com.tickmate.platform.biz.ticket.order.service.IOrderService;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +57,7 @@ public class OrderController {
     @PostMapping("/confirm")
     public R<OrderVO> confirm(@RequestBody OrderConfirmDTO dto) {
         Long userId = AuthUtil.getUserId();
-        Order order = orderService.confirm(userId, dto);
-        return R.data(orderService.detail(userId, order.getOrderNo()));
+        return R.data(orderService.confirm(userId, dto));
     }
 
     /**

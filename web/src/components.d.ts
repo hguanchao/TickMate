@@ -104,6 +104,7 @@ declare module 'vue' {
     StatusTag: typeof import('./components/StatusTag.vue')['default']
     TableToolbar: typeof import('./components/TableToolbar.vue')['default']
     Tabs: typeof import('./components/Tabs.vue')['default']
+    VisitorConfirmDialog: typeof import('./components/ticket/VisitorConfirmDialog.vue')['default']
   }
   export interface GlobalDirectives {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']

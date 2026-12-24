@@ -28,9 +28,9 @@ public interface IOrderService {
      *
      * @param userId 用户id
      * @param dto    确认入参（previewId + idempotentKey + 实名游客）
-     * @return 订单
+     * @return 订单详情 VO
      */
-    Order confirm(Long userId, OrderConfirmDTO dto);
+    OrderVO confirm(Long userId, OrderConfirmDTO dto);
 
     /**
      * 模拟支付：PENDING_PAYMENT → PAID

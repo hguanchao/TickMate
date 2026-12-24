@@ -1,30 +1,48 @@
 package com.tickmate.common.security.context;
 
+import com.tickmate.common.core.context.ExecutionContext;
 import com.tickmate.common.security.model.AuthUser;
 
 /**
- * 非 Servlet 线程（虚拟线程、Worker、MCP 通道）使用的显式用户上下文。
+ * 用户上下文门面，实际数据保存在统一 {@link ExecutionContext}。
  */
 public final class UserContext {
-
-    private static final ThreadLocal<AuthUser> HOLDER = new ThreadLocal<>();
 
     private UserContext() {
     }
 
     public static void bind(AuthUser user) {
+        ExecutionContext.Context context = ExecutionContext.bind();
         if (user == null) {
-            HOLDER.remove();
+            context.setUserId(null);
+            context.setTenantId(null);
+            context.setAccount(null);
         } else {
-            HOLDER.set(user);
+            context.setUserId(user.getId());
+            context.setTenantId(user.getTenantId());
+            context.setAccount(user.getAccount());
         }
     }
 
     public static AuthUser get() {
-        return HOLDER.get();
+        ExecutionContext.Context context = ExecutionContext.get();
+        if (context == null || context.getUserId() == null) {
+            return null;
+        }
+        AuthUser user = new AuthUser();
+        user.setId(context.getUserId());
+        user.setTenantId(context.getTenantId());
+        user.setAccount(context.getAccount());
+        user.setStatus(1);
+        return user;
     }
 
     public static void clear() {
-        HOLDER.remove();
+        ExecutionContext.Context context = ExecutionContext.get();
+        if (context != null) {
+            context.setUserId(null);
+            context.setTenantId(null);
+            context.setAccount(null);
+        }
     }
 }

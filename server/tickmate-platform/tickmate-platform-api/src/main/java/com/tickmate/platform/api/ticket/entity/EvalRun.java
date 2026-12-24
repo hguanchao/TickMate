@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -22,13 +23,13 @@ import java.math.BigDecimal;
 public class EvalRun extends BaseEntity implements Serializable {
 
     /** 状态：执行中（防止并发双跑） */
-    public static final String STATUS_RUNNING = "RUNNING";
+    public static final String STATUS_RUNNING = DomainStates.EvalRun.RUNNING;
 
     /** 状态：完成 */
-    public static final String STATUS_DONE = "DONE";
+    public static final String STATUS_DONE = DomainStates.EvalRun.DONE;
 
     /** 状态：失败 */
-    public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_FAILED = DomainStates.EvalRun.FAILED;
 
     /** 数据id */
     @TableId

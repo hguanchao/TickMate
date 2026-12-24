@@ -17,8 +17,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @SpringBootApplication
 @EnableScheduling
-@MapperScan({"com.tickmate.platform.biz.system.mapper", "com.tickmate.platform.biz.ticket.mapper",
-        "com.tickmate.platform.biz.chat.mapper"})
+@MapperScan("com.tickmate.platform.biz.**.mapper")
 public class TickMateApplication {
 
     public static void main(String[] args) {

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -26,19 +27,19 @@ import java.time.LocalDateTime;
 public class ReleaseSubscription extends BaseEntity implements Serializable {
 
     /** 渠道：站内推送（订阅列表轮询展示） */
-    public static final String CHANNEL_SSE_PUSH = "SSE_PUSH";
+    public static final String CHANNEL_SSE_PUSH = DomainStates.Subscription.CHANNEL_SSE_PUSH;
 
     /** 渠道：Webhook（模拟回调） */
-    public static final String CHANNEL_WEBHOOK = "WEBHOOK";
+    public static final String CHANNEL_WEBHOOK = DomainStates.Subscription.CHANNEL_WEBHOOK;
 
     /** 状态：生效中 */
-    public static final String STATUS_ACTIVE = "ACTIVE";
+    public static final String STATUS_ACTIVE = DomainStates.Subscription.ACTIVE;
 
     /** 状态：已提醒（放票命中） */
-    public static final String STATUS_TRIGGERED = "TRIGGERED";
+    public static final String STATUS_TRIGGERED = DomainStates.Subscription.TRIGGERED;
 
     /** 状态：已取消 */
-    public static final String STATUS_CANCELLED = "CANCELLED";
+    public static final String STATUS_CANCELLED = DomainStates.Subscription.CANCELLED;
 
     /** 数据id */
     @TableId

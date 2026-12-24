@@ -1,5 +1,6 @@
 package com.tickmate.platform.biz.ticket.mcp.auth;
 
+import com.tickmate.common.core.context.ExecutionContext;
 import com.tickmate.common.core.exception.ServiceException;
 
 /**
@@ -12,8 +13,6 @@ import com.tickmate.common.core.exception.ServiceException;
  * @author hguanchao
  */
 public final class McpChannelContext {
-
-    private static final ThreadLocal<Channel> HOLDER = new ThreadLocal<>();
 
     /**
      * 通道信息
@@ -35,7 +34,9 @@ public final class McpChannelContext {
      * @param userId  服务账号
      */
     public static void bind(String channel, Long userId) {
-        HOLDER.set(new Channel(channel, userId));
+        ExecutionContext.Context context = ExecutionContext.bind();
+        context.setChannel(channel);
+        context.setChannelUserId(userId);
     }
 
     /**
@@ -44,7 +45,9 @@ public final class McpChannelContext {
      * @return 通道信息，非 MCP 请求返回 null
      */
     public static Channel current() {
-        return HOLDER.get();
+        ExecutionContext.Context context = ExecutionContext.get();
+        return context == null || context.getChannel() == null
+                ? null : new Channel(context.getChannel(), context.getChannelUserId());
     }
 
     /**
@@ -53,7 +56,7 @@ public final class McpChannelContext {
      * @return userId
      */
     public static Long userId() {
-        Channel channel = HOLDER.get();
+        Channel channel = current();
         if (channel == null || channel.userId() == null) {
             throw new ServiceException("MCP 通道未绑定服务账号，请检查 tickmate.mcp 配置");
         }
@@ -64,7 +67,7 @@ public final class McpChannelContext {
      * 要求必须经 MCP 通道调用（REST 直调 MCP 工具即抛错，边界自证）
      */
     public static void requireChannel() {
-        if (HOLDER.get() == null) {
+        if (current() == null) {
             throw new ServiceException("该工具仅允许经 MCP 协议调用");
         }
     }
@@ -73,6 +76,10 @@ public final class McpChannelContext {
      * 清理线程上下文（Filter finally 必须调用）
      */
     public static void clear() {
-        HOLDER.remove();
+        ExecutionContext.Context context = ExecutionContext.get();
+        if (context != null) {
+            context.setChannel(null);
+            context.setChannelUserId(null);
+        }
     }
 }

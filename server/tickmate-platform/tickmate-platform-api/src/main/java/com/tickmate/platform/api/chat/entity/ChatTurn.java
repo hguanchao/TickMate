@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -20,10 +21,10 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class ChatTurn extends BaseEntity implements Serializable {
 
-    public static final String STATUS_QUEUED = "QUEUED";
-    public static final String STATUS_RUNNING = "RUNNING";
-    public static final String STATUS_DONE = "DONE";
-    public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_QUEUED = DomainStates.ChatTurn.QUEUED;
+    public static final String STATUS_RUNNING = DomainStates.ChatTurn.RUNNING;
+    public static final String STATUS_DONE = DomainStates.ChatTurn.DONE;
+    public static final String STATUS_FAILED = DomainStates.ChatTurn.FAILED;
 
     @TableId
     private Long id;

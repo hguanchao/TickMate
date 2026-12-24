@@ -3,7 +3,6 @@ package com.tickmate.platform.biz.ticket.order.task;
 import com.tickmate.platform.biz.ticket.order.service.IOrderService;
 import com.tickmate.platform.api.ticket.entity.JobRecord;
 import com.tickmate.platform.biz.ticket.job.JobHandler;
-import com.tickmate.platform.biz.ticket.job.JobTypes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,11 +19,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OrderTimeoutTask implements JobHandler {
 
+    public static final String JOB_TYPE = "ORDER_TIMEOUT_SCAN";
+
     private final IOrderService orderService;
 
     @Override
     public String jobType() {
-        return JobTypes.ORDER_TIMEOUT_SCAN;
+        return JOB_TYPE;
     }
 
     @Override

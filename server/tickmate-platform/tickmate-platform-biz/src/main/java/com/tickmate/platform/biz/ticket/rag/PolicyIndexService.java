@@ -4,10 +4,11 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.tickmate.common.core.exception.ServiceException;
 import com.tickmate.common.core.utils.StrUtil;
 import com.tickmate.platform.api.ticket.entity.PolicyIndexVersion;
+import com.tickmate.platform.api.ticket.constant.DomainKeys;
 import com.tickmate.platform.biz.ticket.job.JobService;
-import com.tickmate.platform.biz.ticket.job.JobTypes;
 import com.tickmate.platform.biz.ticket.mapper.PolicyIndexStateMapper;
 import com.tickmate.platform.biz.ticket.mapper.PolicyIndexVersionMapper;
+import com.tickmate.platform.biz.ticket.rag.job.PolicyIndexJobTypes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,8 +59,8 @@ public class PolicyIndexService {
 
     public void enqueueRebuild() {
         PolicyIndexVersion version = createVersion();
-        jobService.enqueue(JobTypes.POLICY_INDEX_BUILD, String.valueOf(version.getId()),
-                "policy-index-build:" + version.getId());
+        jobService.enqueue(PolicyIndexJobTypes.BUILD, String.valueOf(version.getId()),
+                DomainKeys.POLICY_INDEX_BUILD_JOB + version.getId());
     }
 
     public void ensureBuildQueued() {
@@ -67,7 +68,7 @@ public class PolicyIndexService {
             return;
         }
         String minute = LocalDateTime.now(ZoneOffset.UTC).format(MINUTE_FORMAT);
-        jobService.enqueue(JobTypes.POLICY_INDEX_BUILD, "", "policy-index-bootstrap:" + minute);
+        jobService.enqueue(PolicyIndexJobTypes.BUILD, "", DomainKeys.POLICY_INDEX_BOOTSTRAP_JOB + minute);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.tickmate.platform.api.ticket.entity.PolicyIndexVersion;
 import com.tickmate.platform.biz.ticket.job.JobService;
 import com.tickmate.platform.biz.ticket.mapper.PolicyIndexStateMapper;
 import com.tickmate.platform.biz.ticket.mapper.PolicyIndexVersionMapper;
+import com.tickmate.platform.biz.ticket.rag.job.PolicyIndexJobTypes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -62,7 +63,7 @@ class PolicyIndexServiceTest {
         service.enqueueRebuild();
 
         verify(jobService).enqueue(
-                org.mockito.ArgumentMatchers.eq(com.tickmate.platform.biz.ticket.job.JobTypes.POLICY_INDEX_BUILD),
+                org.mockito.ArgumentMatchers.eq(PolicyIndexJobTypes.BUILD),
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString());
     }

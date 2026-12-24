@@ -28,8 +28,6 @@
         <springdoc.version>3.1.1</springdoc.version>
         <swagger.version>2.2.55</swagger.version>
 
-        <resilience4j.version>2.4.0</resilience4j.version>
-        <jjwt.version>0.13.0</jjwt.version>
         <captcha.version>1.6.2</captcha.version>
         <lombok.version>1.18.48</lombok.version>
         <redisson.version>3.52.0</redisson.version>
@@ -41,15 +39,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
                 <version>${spring.boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <!-- 无 spring-cloud BOM：TickMate 为单体多模块架构，不走 Gateway/Nacos/Feign（ADR-001）。
-                 resilience4j-bom 保留：M2 外部工具调用需 resilience4j-spring-boot4 显式版本 -->
-            <dependency>
-                <groupId>io.github.resilience4j</groupId>
-                <artifactId>resilience4j-bom</artifactId>
-                <version>${resilience4j.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

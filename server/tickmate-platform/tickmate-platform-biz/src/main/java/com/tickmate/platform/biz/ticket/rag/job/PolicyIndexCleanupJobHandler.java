@@ -1,7 +1,8 @@
-package com.tickmate.platform.biz.ticket.job;
+package com.tickmate.platform.biz.ticket.rag.job;
 
 import com.tickmate.platform.api.ticket.entity.JobRecord;
 import com.tickmate.platform.api.ticket.entity.PolicyIndexVersion;
+import com.tickmate.platform.biz.ticket.job.JobHandler;
 import com.tickmate.platform.biz.ticket.rag.PolicyIndexService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -9,7 +10,7 @@ import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Component;
 
 /**
- * 延迟清理非活动索引版本，保留窗口避免影响正在进行的旧版本查询。
+ * 延迟清理非活动索引版本。
  */
 @Component
 @RequiredArgsConstructor
@@ -23,7 +24,7 @@ public class PolicyIndexCleanupJobHandler implements JobHandler {
 
     @Override
     public String jobType() {
-        return JobTypes.POLICY_INDEX_CLEANUP;
+        return PolicyIndexJobTypes.CLEANUP;
     }
 
     @Override

@@ -4,7 +4,7 @@ import com.tickmate.common.core.http.R;
 import com.tickmate.platform.api.chat.dto.ChatMessageVO;
 import com.tickmate.platform.api.chat.dto.ChatSendDTO;
 import com.tickmate.platform.api.chat.dto.ChatTurnVO;
-import com.tickmate.platform.api.chat.entity.ChatSession;
+import com.tickmate.platform.api.chat.dto.ChatSessionVO;
 import com.tickmate.platform.biz.chat.service.IChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,7 +64,7 @@ public class ChatController {
      */
     @GetMapping("/sessions")
     @Operation(summary = "会话列表", description = "当前登录用户的会话，按最近更新倒序")
-    public R<List<ChatSession>> sessions() {
+    public R<List<ChatSessionVO>> sessions() {
         return R.data(chatService.listSessions());
     }
 

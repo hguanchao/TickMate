@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -23,13 +24,13 @@ import java.util.Date;
 public class OrderPreview extends BaseEntity implements Serializable {
 
     /** 状态：有效（可确认下单） */
-    public static final String STATUS_VALID = "VALID";
+    public static final String STATUS_VALID = DomainStates.OrderPreview.VALID;
 
     /** 状态：已确认（已生成订单） */
-    public static final String STATUS_CONFIRMED = "CONFIRMED";
+    public static final String STATUS_CONFIRMED = DomainStates.OrderPreview.CONFIRMED;
 
     /** 状态：已过期（超过 15 分钟未确认或订单已取消） */
-    public static final String STATUS_EXPIRED = "EXPIRED";
+    public static final String STATUS_EXPIRED = DomainStates.OrderPreview.EXPIRED;
 
     /** 数据id */
     @TableId

@@ -1,7 +1,8 @@
-package com.tickmate.platform.biz.ticket.job;
+package com.tickmate.platform.biz.ticket.rag.job;
 
 import com.tickmate.platform.api.ticket.entity.JobRecord;
 import com.tickmate.platform.api.ticket.entity.PolicyIndexVersion;
+import com.tickmate.platform.biz.ticket.job.JobHandler;
 import com.tickmate.platform.biz.ticket.rag.PolicyIndexBuilder;
 import com.tickmate.platform.biz.ticket.rag.PolicyIndexService;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,7 @@ public class PolicyIndexBuildJobHandler implements JobHandler {
 
     @Override
     public String jobType() {
-        return JobTypes.POLICY_INDEX_BUILD;
+        return PolicyIndexJobTypes.BUILD;
     }
 
     @Override

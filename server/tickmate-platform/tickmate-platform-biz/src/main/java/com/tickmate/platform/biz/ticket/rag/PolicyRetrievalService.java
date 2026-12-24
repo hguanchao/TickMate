@@ -8,12 +8,11 @@ import java.util.List;
 /**
  * 政策知识检索服务
  *
- * <p>通俗说明：政策文档库（rag-docs markdown）切片入库后，这里负责"问题 → 相似片段"：
+ * <p>政策文档按版本构建到向量索引后，这里负责“问题 → 相似片段”：
  * 按景区过滤、按生效期过滤（同一时刻只有一套生效政策）、相似度排序取前 N 条，
  * 结果强制带出处（sourceUrl），满足"无引用不回答"的硬约束。</p>
  *
- * <p>在系统里的角色：ScenicTicketTools.get_ticket_policy 的检索后端；
- * M2 用 SimpleVectorStore（本地持久化），M3 升级 pgvector 时仅替换本类实现。</p>
+ * <p>在系统里的角色：ScenicTicketTools.get_ticket_policy 的检索后端，只读取当前活动索引版本。</p>
  *
  * @author hguanchao
  */
@@ -29,16 +28,16 @@ public interface PolicyRetrievalService {
     PolicyResult retrieve(String scenicName, String question);
 
     /**
-     * 全量重建向量库：重新加载文档库 → 切片 → 向量化入库 → 持久化
+     * 提交异步索引重建任务；新版本构建完成后原子切换。
      *
-     * @return 入库的片段数
+     * @return 0（任务已提交）
      */
     int rebuild();
 
     /**
-     * 判断文档库指纹是否变化（用于启动时自动重建）
+     * 当前是否存在可用的活动索引版本。
      *
-     * @return true=文档有变化需要重建
+     * @return true=需要构建索引
      */
     boolean isStale();
 }

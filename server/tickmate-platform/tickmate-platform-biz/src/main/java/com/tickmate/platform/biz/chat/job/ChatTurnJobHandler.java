@@ -1,22 +1,23 @@
-package com.tickmate.platform.biz.ticket.job;
+package com.tickmate.platform.biz.chat.job;
 
 import com.tickmate.platform.api.ticket.entity.JobRecord;
-import com.tickmate.platform.biz.chat.service.IChatService;
+import com.tickmate.platform.biz.chat.application.ChatTurnExecutor;
+import com.tickmate.platform.biz.ticket.job.JobHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 对话轮次任务处理器。
+ * 对话轮次任务处理器：把队列任务适配到对话执行用例。
  */
 @Component
 @RequiredArgsConstructor
 public class ChatTurnJobHandler implements JobHandler {
 
-    private final IChatService chatService;
+    private final ChatTurnExecutor chatTurnExecutor;
 
     @Override
     public String jobType() {
-        return JobTypes.CHAT_TURN;
+        return ChatJobTypes.CHAT_TURN;
     }
 
     @Override
@@ -24,6 +25,6 @@ public class ChatTurnJobHandler implements JobHandler {
         if (job.getPayload() == null) {
             throw new IllegalArgumentException("对话任务缺少轮次id");
         }
-        chatService.executeTurn(Long.parseLong(job.getPayload().trim()));
+        chatTurnExecutor.execute(Long.parseLong(job.getPayload().trim()));
     }
 }

@@ -1,9 +1,8 @@
 package com.tickmate.platform.biz.ticket.controller;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tickmate.common.core.http.R;
-import com.tickmate.platform.api.ticket.entity.ScenicArea;
-import com.tickmate.platform.biz.ticket.mapper.ScenicAreaMapper;
+import com.tickmate.platform.api.ticket.dto.ScenicAreaVO;
+import com.tickmate.platform.biz.ticket.service.ScenicAreaQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,7 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ScenicAreaController {
 
-    private final ScenicAreaMapper scenicAreaMapper;
+    private final ScenicAreaQueryService scenicAreaQueryService;
 
     /**
      * 景区列表（在售景区，按名称排序）
@@ -29,9 +28,7 @@ public class ScenicAreaController {
      * @return 景区列表
      */
     @GetMapping("/areas")
-    public R<List<ScenicArea>> areas() {
-        return R.data(scenicAreaMapper.selectList(Wrappers.<ScenicArea>lambdaQuery()
-                .eq(ScenicArea::getStatus, 1)
-                .orderByAsc(ScenicArea::getName)));
+    public R<List<ScenicAreaVO>> areas() {
+        return R.data(scenicAreaQueryService.listEnabled());
     }
 }

@@ -3,7 +3,7 @@ package com.tickmate.platform.biz.chat.service;
 import com.tickmate.platform.api.chat.dto.ChatMessageVO;
 import com.tickmate.platform.api.chat.dto.ChatSendDTO;
 import com.tickmate.platform.api.chat.dto.ChatTurnVO;
-import com.tickmate.platform.api.chat.entity.ChatSession;
+import com.tickmate.platform.api.chat.dto.ChatSessionVO;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
@@ -34,7 +34,7 @@ public interface IChatService {
      *
      * @return 会话列表
      */
-    List<ChatSession> listSessions();
+    List<ChatSessionVO> listSessions();
 
     /**
      * 会话历史消息（时间正序）
@@ -49,8 +49,4 @@ public interface IChatService {
      */
     ChatTurnVO getTurn(String turnNo);
 
-    /**
-     * 由持久化任务 Worker 执行一轮对话。
-     */
-    void executeTurn(Long turnId);
 }

@@ -153,227 +153,53 @@
     </div>
 
     <!-- 游客信息确认弹窗 -->
-    <el-dialog v-model="confirmVisible" title="确认下单 · 游客信息" width="560px" :close-on-click-modal="false">
-      <el-alert :title="`按实名制要求，请填写 ${requiredCount} 位游客的真实信息（演示环境可使用虚构证件号）`"
-                type="info" :closable="false" class="visitor-alert"/>
-      <el-form ref="visitorFormRef" :model="visitorForm" label-width="90px">
-        <div v-for="(visitor, vi) in visitorForm.visitors" :key="vi">
-          <el-form-item :label="`游客 ${vi + 1} 姓名`" :prop="`visitors.${vi}.name`"
-                        :rules="[{required: true, message: '请输入姓名', trigger: 'blur'}]">
-            <el-input v-model="visitor.name" placeholder="与证件一致的姓名"/>
-          </el-form-item>
-          <el-form-item label="身份证号" :prop="`visitors.${vi}.idCardNo`"
-                        :rules="[{required: true, message: '请输入身份证号', trigger: 'blur'},
-                                 {pattern: /^(\d{15}|\d{17}[\dXx])$/, message: '身份证号格式不正确', trigger: 'blur'}]">
-            <el-input v-model="visitor.idCardNo" placeholder="18 位身份证号"/>
-          </el-form-item>
-        </div>
-      </el-form>
-      <template #footer>
-        <el-button @click="confirmVisible = false">取消</el-button>
-        <el-button type="primary" :loading="confirming" @click="submitConfirm">提交订单</el-button>
-      </template>
-    </el-dialog>
+    <VisitorConfirmDialog
+        ref="visitorDialogRef"
+        v-model:visible="confirmVisible"
+        :submitting="confirming"
+        :required-count="requiredCount"
+        :form="visitorForm"
+        @cancel="confirmVisible = false"
+        @confirm="submitConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import type {FormInstance} from 'element-plus'
-import {
-  ChatApi,
-  Order,
-  orderStatusMeta,
-  type ChatMessage,
-  type ChatSession,
-  type OrderPreviewVO,
-  type OrderVO,
-  type PolicyCitation,
-  type StreamCard,
-  type VisitorInput
-} from '@/api/tickmate'
+import {orderStatusMeta} from '@/api/tickmate'
+import {useChat} from '@/composables/useChat'
+import VisitorConfirmDialog from '@/components/ticket/VisitorConfirmDialog.vue'
 
-interface LocalMessage {
-  role: 'USER' | 'ASSISTANT'
-  content: string
-  pending?: boolean
-  citations?: PolicyCitation[]
-  preview?: OrderPreviewVO
-  previewConfirmed?: boolean
-  order?: OrderVO
-}
+const {
+  sessions,
+  currentSessionNo,
+  messages,
+  input,
+  streaming,
+  msgScrollRef,
+  confirmVisible,
+  confirming,
+  requiredCount,
+  visitorForm,
+  formatTime,
+  loadSession,
+  newSession,
+  send,
+  stopStream,
+  openConfirm,
+  submitConfirm: submitChatConfirm,
+  mockPay
+} = useChat()
 
-const sessions = ref<ChatSession[]>([])
-const currentSessionNo = ref('')
-const messages = ref<LocalMessage[]>([])
-const input = ref('')
-const streaming = ref(false)
-const msgScrollRef = ref()
-
-let aborter: { abort: () => void } | null = null
-
-// 确认弹窗状态
-const confirmVisible = ref(false)
-const confirming = ref(false)
-const requiredCount = ref(1)
-let confirmTarget: LocalMessage | null = null
-const visitorForm = ref<{ visitors: VisitorInput[] }>({visitors: []})
-const visitorFormRef = ref<FormInstance>()
-
-const formatTime = (value?: string) => (value ? value.replace('T', ' ').slice(0, 19) : '')
-
-const scrollToBottom = () => {
-  nextTick(() => msgScrollRef.value?.setScrollPercentage?.(100))
-}
-
-const loadSessions = async () => {
-  try {
-    const response = await ChatApi.sessions()
-    sessions.value = response.data || []
-  } catch {
-    sessions.value = []
-  }
-}
-
-const loadSession = async (sessionNo: string) => {
-  if (streaming.value) return
-  currentSessionNo.value = sessionNo
-  messages.value = []
-  try {
-    const response = await ChatApi.messages(sessionNo)
-    const history: ChatMessage[] = response.data || []
-    for (const item of history) {
-      const local: LocalMessage = {
-        role: item.role as 'USER' | 'ASSISTANT',
-        content: item.content
-      }
-      if (item.role === 'ASSISTANT' && item.citations) {
-        try {
-          const parsed = JSON.parse(item.citations)
-          if (Array.isArray(parsed)) local.citations = parsed
-        } catch {
-          // citations 非法 JSON 时忽略
-        }
-      }
-      messages.value.push(local)
-    }
-    scrollToBottom()
-  } catch {
-    ElMessage.error('会话消息加载失败')
-  }
-}
-
-const newSession = () => {
-  currentSessionNo.value = ''
-  messages.value = []
-}
-
-const send = () => {
-  const content = input.value.trim()
-  if (!content || streaming.value) return
-  input.value = ''
-  messages.value.push({role: 'USER', content})
-  const assistant: LocalMessage = {role: 'ASSISTANT', content: '', pending: true}
-  messages.value.push(assistant)
-  streaming.value = true
-  scrollToBottom()
-
-  aborter = ChatApi.stream({sessionNo: currentSessionNo.value || undefined, content}, {
-    onBegin: (sessionNo) => {
-      if (sessionNo && !currentSessionNo.value) {
-        currentSessionNo.value = sessionNo
-      }
-    },
-    onChunk: (text) => {
-      assistant.pending = false
-      assistant.content += text
-      scrollToBottom()
-    },
-    onCard: (card: StreamCard) => {
-      if (card.type === 'PREVIEW_ORDER') {
-        assistant.preview = card.data
-        scrollToBottom()
-      }
-    },
-    onDone: () => {
-      assistant.pending = false
-      streaming.value = false
-      aborter = null
-      loadSessions()
-      scrollToBottom()
-    },
-    onError: (message) => {
-      assistant.pending = false
-      assistant.content = assistant.content || `（对话异常：${message}）`
-      streaming.value = false
-      aborter = null
-      ElMessage.error(message)
-    }
-  })
-}
-
-const stopStream = () => {
-  aborter?.abort()
-  aborter = null
-  streaming.value = false
-}
-
-// ==================== HITL 确认下单 ====================
-
-const openConfirm = (msg: LocalMessage) => {
-  if (!msg.preview) return
-  confirmTarget = msg
-  requiredCount.value = msg.preview.requiredVisitorCount || 1
-  visitorForm.value = {
-    visitors: Array.from({length: requiredCount.value}, () => ({
-      name: '',
-      idCardType: 'ID_CARD' as const,
-      idCardNo: ''
-    }))
-  }
-  confirmVisible.value = true
-}
+const visitorDialogRef = ref<InstanceType<typeof VisitorConfirmDialog>>()
 
 const submitConfirm = async () => {
-  if (!visitorFormRef.value || !confirmTarget?.preview) return
-  const valid = await visitorFormRef.value.validate().then(() => true).catch(() => false)
-  if (!valid) return
-  confirming.value = true
-  try {
-    const response = await Order.confirm({
-      previewId: confirmTarget.preview.previewId,
-      idempotentKey: confirmTarget.preview.idempotentKey,
-      visitors: visitorForm.value.visitors
-    })
-    confirmTarget.previewConfirmed = true
-    confirmTarget.order = response.data
-    confirmVisible.value = false
-    ElMessage.success('下单成功，请完成支付')
-    scrollToBottom()
-  } catch (error: any) {
-    // 请求拦截器已统一提示
-  } finally {
-    confirming.value = false
+  if (visitorDialogRef.value?.formRef) {
+    const valid = await visitorDialogRef.value.formRef.validate().then(() => true).catch(() => false)
+    if (!valid) return
   }
+  await submitChatConfirm()
 }
-
-const mockPay = async (msg: LocalMessage) => {
-  if (!msg.order) return
-  try {
-    const response = await Order.mockPay(msg.order.orderNo)
-    msg.order = response.data
-    ElMessage.success('支付成功')
-  } catch {
-    // 统一提示
-  }
-}
-
-onMounted(() => {
-  loadSessions()
-})
-
-onBeforeUnmount(() => {
-  aborter?.abort()
-})
 </script>
 
 <style scoped>

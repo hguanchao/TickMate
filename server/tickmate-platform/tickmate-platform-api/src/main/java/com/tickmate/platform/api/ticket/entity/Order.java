@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -24,31 +25,31 @@ import java.util.Date;
 public class Order extends BaseEntity implements Serializable {
 
     /** 状态：待支付 */
-    public static final String STATUS_PENDING_PAYMENT = "PENDING_PAYMENT";
+    public static final String STATUS_PENDING_PAYMENT = DomainStates.Order.PENDING_PAYMENT;
 
     /** 状态：已支付 */
-    public static final String STATUS_PAID = "PAID";
+    public static final String STATUS_PAID = DomainStates.Order.PAID;
 
     /** 状态：已使用（入园核销） */
-    public static final String STATUS_USED = "USED";
+    public static final String STATUS_USED = DomainStates.Order.USED;
 
     /** 状态：已取消 */
-    public static final String STATUS_CANCELLED = "CANCELLED";
+    public static final String STATUS_CANCELLED = DomainStates.Order.CANCELLED;
 
     /** 状态：已退款 */
-    public static final String STATUS_REFUNDED = "REFUNDED";
+    public static final String STATUS_REFUNDED = DomainStates.Order.REFUNDED;
 
     /** 状态：支付超时（15 分钟未支付自动关闭） */
-    public static final String STATUS_TIMEOUT = "TIMEOUT";
+    public static final String STATUS_TIMEOUT = DomainStates.Order.TIMEOUT;
 
     /** 渠道：对话购票台 */
-    public static final String CHANNEL_WEB_CHAT = "WEB_CHAT";
+    public static final String CHANNEL_WEB_CHAT = DomainStates.Order.CHANNEL_WEB_CHAT;
 
     /** 渠道：MCP 外部智能体 */
-    public static final String CHANNEL_MCP = "MCP";
+    public static final String CHANNEL_MCP = DomainStates.Order.CHANNEL_MCP;
 
     /** 渠道：Matps 行程规划 */
-    public static final String CHANNEL_MATPS = "MATPS";
+    public static final String CHANNEL_MATPS = DomainStates.Order.CHANNEL_MATPS;
 
     /** 数据id */
     @TableId

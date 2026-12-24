@@ -64,7 +64,7 @@ spring:
       embedding:
         options:
           model: ${AI_EMBEDDING_MODEL:text-embedding-v4}
-    # MCP Server（SSE 通道：/sse 握手 + /mcp/** 消息端点，鉴权走 tickmate.mcp.api-key）
+    # MCP Server（无状态 Streamable HTTP，入口 /mcp，鉴权走 tickmate.mcp.api-key）
     mcp:
       server:
         name: tickmate-ticket-mcp

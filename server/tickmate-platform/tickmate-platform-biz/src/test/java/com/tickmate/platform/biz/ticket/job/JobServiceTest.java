@@ -2,6 +2,7 @@ package com.tickmate.platform.biz.ticket.job;
 
 import com.tickmate.platform.api.ticket.entity.JobRecord;
 import com.tickmate.platform.biz.ticket.mapper.JobRecordMapper;
+import com.tickmate.platform.biz.ticket.order.task.OrderTimeoutTask;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -61,7 +62,7 @@ class JobServiceTest {
     private JobRecord job(int attempts, int maxAttempts) {
         JobRecord job = new JobRecord();
         job.setId(1L);
-        job.setJobType(JobTypes.ORDER_TIMEOUT_SCAN);
+        job.setJobType(OrderTimeoutTask.JOB_TYPE);
         job.setAttempts(attempts);
         job.setMaxAttempts(maxAttempts);
         job.setStatus(JobRecord.STATUS_RUNNING);

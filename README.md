@@ -4,11 +4,12 @@
 
 - 技术基线：Java 21 + Spring Boot 4 + Spring AI / Spring AI Alibaba + Vue 3（与 Matps 对齐）
 - 核心能力：对话查票/政策 RAG/规则比价/HITL 订单流/退改/MCP Server
-- 关联项目：Matps（多智能体旅行规划系统）——M3 起经 MCP Server 调用本项目工具
+- 关联项目：Matps（多智能体旅行规划系统）；本项目提供 MCP Server，外部调用方接入需另行配置
 
 ## 文档
 
 - [需求文档](document/需求文档.md)（v0.1，M1 动工前冻结第 17 章待确认事项）
+- [代码阅读指南](document/代码阅读指南.md)（新人阅读顺序、主流程和依赖规则）
 
 ## 系统架构
 
@@ -67,7 +68,7 @@ TickMate/
 │   │   ├── tickmate-common-cache    # RedisUtil/CacheUtil/@Idempotent/@RateLimit
 │   │   ├── tickmate-common-jdbc     # BaseEntity/IService/Page/@DataScope/Mybatis-Plus 配置
 │   │   ├── tickmate-common-web      # WebAutoConfiguration/ExceptionAdviceHandler/TraceIdFilter/Swagger
-│   │   └── tickmate-common-security # AuthFilter/AuthUtil/JWT（jjwt）
+│   │   └── tickmate-common-security # AuthFilter/AuthUtil（AES 随机令牌 + Redis 会话）
 │   └── tickmate-platform/           # 业务层
 │       ├── tickmate-platform-api    # 契约层：system 域 entity/DTO/VO（RBAC）+ 业务域契约
 │       └── tickmate-platform-biz    # TickMateApplication + system（登录/RBAC）+ ticket 业务（Agent/RAG/订单）
@@ -77,6 +78,9 @@ TickMate/
     ├── src/view/system/             # 系统九页 CRUD（自 Matps 复用，后端接口同构）
     └── legacy/                      # M2~M4 旧原生单页归档（index.html / admin.html）
 ```
+
+业务代码按单向依赖组织：`Controller/Tool/JobHandler -> Application/UseCase -> 领域规则与基础设施`。
+具体阅读顺序和新增流程规范见[代码阅读指南](document/代码阅读指南.md)。
 
 ## 本地运行
 
@@ -172,7 +176,7 @@ npm run build      # 产物 dist/，可复制进 server static 由 jar 同源托
   HITL 三段式下单（预览卡 → 前端确认直调 REST → 服务端重算 + 行锁扣库存），模型永远无法自行扣款
 - **RAG**：pgvector 版本化索引 + 政策生效期过滤 + 强制 citations（无引用不回答），
   异步构建新版本并原子切换，管理台发布不阻塞线上检索
-- **工程化**：66 个单测全绿；数据库幂等、库存预占流水、状态机 CAS 与持久化任务租约保证多实例并发安全；
+- **工程化**：71 个测试全绿；数据库幂等、库存预占流水、状态机 CAS 与持久化任务租约保证多实例并发安全；
   50 题评测集回归 + 准确率/引用命中率/成本报告一键导出
 - **前端**：Vue 3 + TS + Vite + Element Plus 工程化骨架（动态路由 + 多标签页，复用 Matps 形态），
   SSE 对话购票台（流式渲染 + 预览卡 HITL + 政策引用折叠），构建产物由 jar 同源托管

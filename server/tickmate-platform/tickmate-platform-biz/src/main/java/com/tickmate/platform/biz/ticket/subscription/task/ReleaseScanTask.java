@@ -2,7 +2,6 @@ package com.tickmate.platform.biz.ticket.subscription.task;
 
 import com.tickmate.platform.api.ticket.entity.JobRecord;
 import com.tickmate.platform.biz.ticket.job.JobHandler;
-import com.tickmate.platform.biz.ticket.job.JobTypes;
 import com.tickmate.platform.biz.ticket.subscription.service.IReleaseSubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,11 +18,13 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReleaseScanTask implements JobHandler {
 
+    public static final String JOB_TYPE = "RELEASE_SCAN";
+
     private final IReleaseSubscriptionService subscriptionService;
 
     @Override
     public String jobType() {
-        return JobTypes.RELEASE_SCAN;
+        return JOB_TYPE;
     }
 
     @Override

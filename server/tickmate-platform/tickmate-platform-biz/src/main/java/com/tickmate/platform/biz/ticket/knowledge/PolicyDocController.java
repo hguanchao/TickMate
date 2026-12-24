@@ -2,7 +2,7 @@ package com.tickmate.platform.biz.ticket.knowledge;
 
 import com.tickmate.common.core.http.R;
 import com.tickmate.platform.api.ticket.dto.PolicyDocUpsertDTO;
-import com.tickmate.platform.api.ticket.entity.PolicyDoc;
+import com.tickmate.platform.api.ticket.dto.PolicyDocVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,8 +30,8 @@ public class PolicyDocController {
      * @return 文档列表
      */
     @GetMapping("/docs")
-    public R<List<PolicyDoc>> docs() {
-        return R.data(policyDocManageService.list());
+    public R<List<PolicyDocVO>> docs() {
+        return R.data(policyDocManageService.listVO());
     }
 
     /**

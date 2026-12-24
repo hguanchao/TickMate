@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -19,9 +20,9 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class StockReservation extends BaseEntity implements Serializable {
 
-    public static final String STATUS_HELD = "HELD";
-    public static final String STATUS_CONFIRMED = "CONFIRMED";
-    public static final String STATUS_RELEASED = "RELEASED";
+    public static final String STATUS_HELD = DomainStates.Reservation.HELD;
+    public static final String STATUS_CONFIRMED = DomainStates.Reservation.CONFIRMED;
+    public static final String STATUS_RELEASED = DomainStates.Reservation.RELEASED;
 
     @TableId
     private Long id;

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -19,10 +20,10 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class JobRecord extends BaseEntity implements Serializable {
 
-    public static final String STATUS_PENDING = "PENDING";
-    public static final String STATUS_RUNNING = "RUNNING";
-    public static final String STATUS_DONE = "DONE";
-    public static final String STATUS_DEAD = "DEAD";
+    public static final String STATUS_PENDING = DomainStates.Job.PENDING;
+    public static final String STATUS_RUNNING = DomainStates.Job.RUNNING;
+    public static final String STATUS_DONE = DomainStates.Job.DONE;
+    public static final String STATUS_DEAD = DomainStates.Job.DEAD;
 
     @TableId
     private Long id;

@@ -6,10 +6,11 @@ import com.tickmate.common.security.model.AuthUser;
 import com.tickmate.platform.api.chat.dto.ChatTurnVO;
 import com.tickmate.platform.api.chat.entity.ChatSession;
 import com.tickmate.platform.api.chat.entity.ChatTurn;
+import com.tickmate.platform.api.ticket.constant.DomainKeys;
 import com.tickmate.platform.biz.chat.mapper.ChatSessionMapper;
 import com.tickmate.platform.biz.chat.mapper.ChatTurnMapper;
+import com.tickmate.platform.biz.chat.job.ChatJobTypes;
 import com.tickmate.platform.biz.ticket.job.JobService;
-import com.tickmate.platform.biz.ticket.job.JobTypes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -51,7 +52,7 @@ public class ChatTurnService {
         if (turnMapper.insert(turn) != 1) {
             throw new ServiceException("对话轮次创建失败");
         }
-        jobService.enqueue(JobTypes.CHAT_TURN, String.valueOf(id), "chat-turn:" + id);
+        jobService.enqueue(ChatJobTypes.CHAT_TURN, String.valueOf(id), DomainKeys.CHAT_TURN_JOB + id);
         return turn;
     }
 

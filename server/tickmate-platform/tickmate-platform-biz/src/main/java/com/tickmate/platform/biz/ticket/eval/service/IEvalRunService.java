@@ -7,8 +7,8 @@ import com.tickmate.platform.api.ticket.entity.EvalRun;
 /**
  * 评测跑次服务（M4：50 题评测集回归，产出准确率/引用命中率/成本报告）
  *
- * <p>通俗说明：一键跑评测——后台虚拟线程逐题调 Agent、按"期望答案要点全命中 + 期望引用命中"
- * 判分，逐题落 ts_eval_result，跑完汇总 ts_eval_run；前端轮询跑次列表刷新报告。</p>
+ * <p>创建评测跑次后写入持久化任务队列；Worker 逐题调用 Agent、判分并写入 ts_eval_result，
+ * 完成后汇总 ts_eval_run，前端轮询跑次列表刷新报告。</p>
  *
  * @author hguanchao
  */

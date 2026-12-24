@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -19,8 +20,8 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class IdempotencyRecord extends BaseEntity implements Serializable {
 
-    public static final String STATUS_PROCESSING = "PROCESSING";
-    public static final String STATUS_DONE = "DONE";
+    public static final String STATUS_PROCESSING = DomainStates.Idempotency.PROCESSING;
+    public static final String STATUS_DONE = DomainStates.Idempotency.DONE;
 
     @TableId
     private Long id;

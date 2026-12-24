@@ -5,6 +5,7 @@ import com.tickmate.common.core.exception.ServiceException;
 import com.tickmate.common.core.utils.StrUtil;
 import com.tickmate.common.security.utils.AuthUtil;
 import com.tickmate.platform.api.ticket.dto.PolicyDocUpsertDTO;
+import com.tickmate.platform.api.ticket.dto.PolicyDocVO;
 import com.tickmate.platform.api.ticket.entity.PolicyDoc;
 import com.tickmate.platform.api.ticket.entity.ScenicArea;
 import com.tickmate.platform.biz.ticket.mapper.PolicyDocMapper;
@@ -43,6 +44,10 @@ public class PolicyDocManageService {
     public List<PolicyDoc> list() {
         return policyDocMapper.selectList(Wrappers.<PolicyDoc>lambdaQuery()
                 .orderByDesc(PolicyDoc::getUpdateTime));
+    }
+
+    public List<PolicyDocVO> listVO() {
+        return list().stream().map(this::toVO).toList();
     }
 
     /**
@@ -116,6 +121,22 @@ public class PolicyDocManageService {
         if (StrUtil.isBlank(dto.getContent())) {
             throw new ServiceException("文档正文不能为空");
         }
+    }
+
+    private PolicyDocVO toVO(PolicyDoc doc) {
+        PolicyDocVO vo = new PolicyDocVO();
+        vo.setId(doc.getId());
+        vo.setDocType(doc.getDocType());
+        vo.setTitle(doc.getTitle());
+        vo.setContent(doc.getContent());
+        vo.setSourceUrl(doc.getSourceUrl());
+        vo.setEffectiveDate(doc.getEffectiveDate());
+        vo.setExpireDate(doc.getExpireDate());
+        vo.setVersion(doc.getVersion());
+        vo.setStatus(doc.getStatus());
+        vo.setCreateTime(doc.getCreateTime());
+        vo.setUpdateTime(doc.getUpdateTime());
+        return vo;
     }
 
     /**

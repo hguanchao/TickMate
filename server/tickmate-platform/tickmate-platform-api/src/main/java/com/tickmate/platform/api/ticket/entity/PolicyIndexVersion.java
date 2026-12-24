@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tickmate.common.jdbc.base.BaseEntity;
+import com.tickmate.platform.api.ticket.constant.DomainStates;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -19,9 +20,9 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 public class PolicyIndexVersion extends BaseEntity implements Serializable {
 
-    public static final String STATUS_BUILDING = "BUILDING";
-    public static final String STATUS_READY = "READY";
-    public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_BUILDING = DomainStates.PolicyIndex.BUILDING;
+    public static final String STATUS_READY = DomainStates.PolicyIndex.READY;
+    public static final String STATUS_FAILED = DomainStates.PolicyIndex.FAILED;
 
     @TableId
     private Long id;
